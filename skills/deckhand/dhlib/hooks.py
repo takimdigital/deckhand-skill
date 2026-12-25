@@ -28,7 +28,7 @@ RECORDS = r"\.deckhand[\\/](?P<rec>run\.json|history\.jsonl|verify\.json|deploy\
 RECORD_PATH = re.compile(r"(^|[\\/])" + RECORDS + r"$")
 SHELL_ONTO_RECORD = re.compile(r"(>>?\s*|\btee\s+(-a\s+)?|\bsed\s+-i\S*\s+.*?|\b(cp|mv)\s+\S+\s+|\brm\s+(-\S+\s+)*)\S*" + RECORDS)
 PATCH_FILE = re.compile(r"^\*\*\* (?:Add|Update|Delete) File: (.+)$", re.M)
-GIT_PUSH = re.compile(r"(^|[;&|]\s*)git\s+(-\S+\s+)*push\b")
+GIT_PUSH = re.compile(r"(^|[;&|]\s*)git\s+((-C|-c)\s+(\"[^\"]*\"|\'[^\']*\'|\S+)\s+|-\S+\s+)*push\b")
 DH_CMD = re.compile(r"^\s*((py|python3?)(\.exe)?\s+\S*dh\.py|dh)(\s|$)")
 NAG_EVERY = 600
 RECORD_WHY = ("Deckhand: {f} is deckhand's own record — change it only through dh (dh phase done|skip, dh gate pass, "
@@ -86,7 +86,7 @@ def _g4_owed(root: Path) -> bool:
     from .util import read_json
     s = STATE.load(root, required=False) or {}
     d = read_json(root / ".deckhand" / "deploy.json", {}) or {}
-    return bool(d.get("app")) and (s.get("gates") or {}).get("G4", {}).get("status") != "passed"
+    return bool(d.get("app_uuid")) and (s.get("gates") or {}).get("G4", {}).get("status") != "passed"
 
 
 def decide(ev: dict, root: Path) -> str | None:
@@ -154,9 +154,19 @@ def _exit_of(payload: dict) -> int:
             return 0
     if not isinstance(resp, dict):
         return 0
-    for k in ("exit_code", "exitCode", "returncode", "code"):
-        if isinstance(resp.get(k), int):
-            return resp[k]
+    layers = [resp]
+    meta = resp.get("metadata")
+    if isinstance(meta, str):
+        try:
+            meta = json.loads(meta)
+        except ValueError:
+            meta = None
+    if isinstance(meta, dict):
+        layers.append(meta)                              # OpenCode: {title, output, metadata: {exitCode: 1}}
+    for layer in layers:
+        for k in ("exit_code", "exitCode", "returncode", "code"):
+            if isinstance(layer.get(k), int):
+                return layer[k]
     return 1 if resp.get("status") == "error" or resp.get("error") else 0
 
 

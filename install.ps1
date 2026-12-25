@@ -16,7 +16,7 @@ foreach ($t in @(@("py","Python 3.9+ (the py launcher)"), @("node","Node 18+ (tr
 $hermesExtra = @()
 if ($env:HERMES_HOME) { $hermesExtra += ,@("hermes", "$env:HERMES_HOME\skills") }
 foreach ($base in @("$env:LOCALAPPDATA\hermes\profiles", "$HOME\.hermes\profiles")) {
-  Get-ChildItem -Path $base -Directory -ErrorAction SilentlyContinue | ForEach-Object { $hermesExtra += ,@("hermes", (Join-Path $_.FullName "skills")) }
+  Get-ChildItem -Path $base -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike ".*" } | ForEach-Object { $hermesExtra += ,@("hermes", (Join-Path $_.FullName "skills")) }
 }
 $targets = $hermesExtra + @(
   @("claude",  "$HOME\.claude\skills"),

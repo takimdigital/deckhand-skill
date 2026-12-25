@@ -101,7 +101,7 @@ class Guard(HookBase):
 
     def test_git_push_is_blocked_only_while_g4_is_owed_and_autodeploy_is_wired(self):
         self.assertEqual(self.pre_shell("claude-code", "git push origin main")[0], 0)
-        write_json(self.root / ".deckhand" / "deploy.json", {"app": "abc", "url": "https://x.test"})
+        write_json(self.root / ".deckhand" / "deploy.json", {"app_uuid": "abc", "url": "https://x.test"})
         self.assertEqual(self.pre_shell("claude-code", "git add . && git push origin main")[0], 2)
         s = state.load(self.root)
         s["gates"]["G4"] = {"status": "passed", "by": "owner"}
@@ -135,6 +135,8 @@ class Observe(HookBase):
             "claude-code": {"tool_response": {"stdout": "error TS2304: Cannot find name 'x'", "stderr": ""}},
             "cursor": {"tool_output": json.dumps({"exitCode": 1, "stdout": "error TS2304"})},
             "hermes": {"extra": {"result": "npm ERR! missing script", "status": "error"}},
+            "opencode": {"tool_response": {"title": "npm run build-opencode", "output": "npm ERR! missing script",
+                                            "metadata": {"exitCode": 1}}},
         }
         for h, extra in cases.items():
             tool, inp = shell_payload(h, f"npm run build-{h}")
@@ -142,8 +144,9 @@ class Observe(HookBase):
         cmds = [r["cmd"] for r in self.runs()]
         for h in cases:
             self.assertIn(f"npm run build-{h}", cmds)
-        cursor = next(r for r in self.runs() if r["cmd"].endswith("cursor"))
-        self.assertEqual(cursor["exit"], 1)
+        for h in ("cursor", "hermes", "opencode"):
+            run = next(r for r in self.runs() if r["cmd"].endswith(h))
+            self.assertEqual(run["exit"], 1, h)
 
     def test_dh_commands_are_not_logged_twice(self):
         tool, inp = shell_payload("claude-code", "dh next")

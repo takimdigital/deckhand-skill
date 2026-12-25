@@ -148,6 +148,7 @@ class HermesFeatures(unittest.TestCase):
             text = (root / f).read_text(encoding="utf-8")
             self.assertIn("HERMES_HOME", text, f)
             self.assertIn("profiles", text, f)
+        self.assertIn('-notlike ".*"', (root / "install.ps1").read_text(encoding="utf-8"))   # never a deleted/removed profile
 
 
 if __name__ == "__main__":

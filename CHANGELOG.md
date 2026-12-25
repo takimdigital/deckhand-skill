@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.6.0] — 2026-12-24 — proven to work, not only to answer
+
+- **`dh accept`.** Private pages and APIs are asked for anonymously; every planned form is submitted in a real browser (success, empty, server failure); `e2e/features/*.spec.*` run with them. Needs `@playwright/test` in the project.
+- **`dh verify` has an `acceptance` row**, blocking. A project with a form or anything private stays red until it is proven or skipped with a reason.
+- **A feature needs `done:`.** `dh plan lint` E9 (was warning W4).
+- **A question is not a go.** `"ok?"` or `"ça marche?"` no longer passes a gate; it holds, and reopens nothing. `"c'est beau"`, `"c'est correct"`, `"go for it"` now pass.
+- **`git -C <dir> push`** is caught by the G4 push guard, which now reads the `app_uuid` field `dh deploy target` writes.
+- **`dh deploy ship` needs a green verify for this commit.** A missing or red `.deckhand/verify.json` is refused (`VERIFY_FAILED`).
+- **OpenCode hook failures are logged with their real exit code** (`metadata.exitCode`), so `dh autopsy`/`dh learn` see them.
+
 ## [2.5.0] — 2026-10-06 — every path holds together, and the harness itself keeps deckhand honest
 
 Found by running the real `dh` through all 9 phases for every path × mode and recording what the owner gets at each step; each break fixed test-first.

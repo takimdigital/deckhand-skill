@@ -249,7 +249,7 @@ def phase_skip(root: Path, phase: str, reason: str) -> dict:
 _APPROVALS = (
     r"go ahead|go live|go|let'?s go|lets go|ok(?:ay)?|oki|okey|k|kk|yes+|yep|yeah|yup|ya|sure|approved?|approve it|lgtm|ship it|ship|proceed|continue|"
     r"looks? (?:good|great|right|fine|perfect|nice)|sounds? (?:good|great|perfect|fine)|works? for me|good to go|all good|all set|"
-    r"fine|good|great|perfect|nice|awesome|excellent|amazing|agreed?|validated?|confirm(?:ed)?|do it|love it|loved it|like it|i like it|well done|great job|"
+    r"fine|good|great|beau|correct|go it|perfect|nice|awesome|excellent|amazing|agreed?|validated?|confirm(?:ed)?|do it|love it|loved it|like it|i like it|well done|great job|"
     r"g[1-4] ok|g[1-4]|"
     r"oui|ouais|d'accord|dac|vas y|allez|allons y|on y va|valid[ée]e?|parfait|c'est bon|bon|bien|tr[èe]s bien|super|nickel|top|g[ée]nial|impeccable|j'adore|[çc]a marche|"
     r"s[ií]|vale|adelante|genehmigt|passt|"
@@ -291,6 +291,11 @@ def _pure_approval(q: str) -> bool:
     return bool(t) and bool(_PURE_RX.fullmatch(t))
 
 
+def _asks(q: str) -> bool:
+    """A question is not a go: the gate waits for the answer (and reopens nothing)."""
+    return any(c in q for c in "?？؟")
+
+
 def classify_quote(quote: str) -> str:
     """approve | approve_with_changes | change_request — deterministic, from the owner's own words. Only a bare approval
     is a go; a request after the approval word is a change request; when in doubt it is one (a gate asks again rather
@@ -299,9 +304,9 @@ def classify_quote(quote: str) -> str:
     if not q.strip() or HOLD_RX.search(q) or DELAY_RX.search(q):
         return "change_request"
     if _pure_approval(q):
-        return "approve"
+        return "change_request" if _asks(q) else "approve"      # "ok?" asks, it does not approve
     m = _BUT_RX.search(q)
-    if m and q[m.end():].strip(" .,;:!?") and _pure_approval(q[:m.start()]) and STRONG_RX.search(q[:m.start()]):
+    if m and q[m.end():].strip(" .,;:!?") and not _asks(q[:m.start()]) and _pure_approval(q[:m.start()]) and STRONG_RX.search(q[:m.start()]):
         return "approve_with_changes"
     return "change_request"
 
@@ -310,7 +315,7 @@ def is_hold(quote: str) -> bool:
     """The owner holds it back ("wait", "don't ship it yet", "hold on, give me a day") without asking for a change:
     the answer is to wait, never to reopen and redo a phase they did not question (SKILL invariant 7)."""
     q = NO_PROBLEM_RX.sub(" ", (quote or "").strip())
-    return bool(HOLD_RX.search(q) or DELAY_RX.search(q)) and not CHANGE_RX.search(re.sub(r"(?i)\b(not|pas) (yet|encore)\b", " ", q))
+    return bool(HOLD_RX.search(q) or DELAY_RX.search(q) or _asks(q)) and not CHANGE_RX.search(re.sub(r"(?i)\b(not|pas) (yet|encore)\b", " ", q))
 
 
 PLAN_FILES = ("brief.json", "sitemap.json")

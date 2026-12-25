@@ -8,6 +8,7 @@ import path from 'node:path';
 import http from 'node:http';
 import net from 'node:net';
 import { spawn, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { restore, kitchen, snapshot } from './playground.mjs';
 import { scratch } from '../skills/deckhand/tryon/test/helpers.mjs';
 
@@ -15,7 +16,7 @@ const get = (url) => new Promise((res) => { http.get(url, (r) => { let b = ''; r
 const freePort = () => new Promise((res) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
 
 test('the snapshot is source only and every section imports what its file exports', () => {
-  const site = path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), 'tryon-site');
+  const site = path.join(path.dirname(fileURLToPath(import.meta.url)), 'tryon-site');
   assert.ok(fs.existsSync(path.join(site, 'package.json')));
   for (const gone of ['node_modules', '.next', '.git', '.env', 'components/dh-tryon', 'app/page.tsx.before-compose']) assert.ok(!fs.existsSync(path.join(site, gone)), gone);
   const page = fs.readFileSync(path.join(site, 'app', 'page.tsx'), 'utf8');

@@ -69,8 +69,8 @@ def tryon_hooked(root: Path) -> list:
     return out
 
 
-SKIPPABLE_ROWS = ("typecheck", "lint", "build", "routes", "seo", "slop", "audit", "product-kit")     # names `--skip` understands
-BLOCKING_SKIPPABLE = ("typecheck", "build", "routes", "seo", "product-kit")                          # skipping one is never silent
+SKIPPABLE_ROWS = ("typecheck", "lint", "build", "routes", "seo", "slop", "audit", "product-kit", "acceptance")     # names `--skip` understands
+BLOCKING_SKIPPABLE = ("typecheck", "build", "routes", "seo", "product-kit", "acceptance")            # skipping one is never silent
 
 
 def run_verify(root: Path, url: str | None = None, skip: tuple = (), allow: tuple = (), skip_reason: str = "") -> dict:
@@ -185,6 +185,16 @@ def run_verify(root: Path, url: str | None = None, skip: tuple = (), allow: tupl
                     bad.append(f"{r_} -> {code}")
             row("routes", not bad, (f"{len(routes)} routes answer" if not bad else f"{len(bad)} of {len(routes)} routes fail") + f" (on {where})",
                 evidence="\n".join(bad[:20]) or None)
+            if "acceptance" not in skip:
+                from . import accept as ACC
+                ac = ACC.run(root, base)
+                if ac["items"]:
+                    red = [i for i in ac["items"] if i["status"] != "pass"]
+                    row("acceptance", ac["ok"], f"{ac['summary']} on {where} (.deckhand/ACCEPTANCE.md)",
+                        evidence="\n".join(f"{i['status']} {i['kind']} {i['target']}: {i['detail']}" for i in red[:12]) or None)
+                if ac["unwritten"]:
+                    row("acceptance-features", False, f"{len(ac['unwritten'])} planned features have no test: check them by hand", blocking=False,
+                        evidence="\n".join(f"{f['id']}: {f['done']}" for f in ac["unwritten"][:12]))
             if "seo" not in skip:
                 from . import seo as SEO
                 s_ = SEO.audit(root, url=base)

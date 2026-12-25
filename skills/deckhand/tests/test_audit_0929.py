@@ -298,6 +298,15 @@ class Round2(Base):
         git(self.root, "commit", "-qam", "later")
         self.assertEqual(self._ship()[0], "VERIFY_STALE")
 
+    def test_o3_ship_refuses_a_red_or_missing_verify(self):
+        self._ship_repo()
+        head = git(self.root, "rev-parse", "HEAD")
+        vpath = self.root / ".deckhand" / "verify.json"
+        write_json(vpath, {"ok": False, "commit": head, "rows": [{"check": "build", "ok": False, "blocking": True, "detail": "x"}]})
+        self.assertEqual(self._ship()[0], "VERIFY_FAILED")
+        vpath.unlink()
+        self.assertEqual(self._ship()[0], "VERIFY_FAILED")
+
     def test_o7_envset_reads_secrets_from_a_file_and_never_prints_them(self):
         env = self.tmp / ".env.production"
         env.write_text("# comment\nexport DATABASE_URL='postgres://u:p@h/d'\nSTRIPE_SECRET_KEY=sk_live_abc\n\n", encoding="utf-8")

@@ -173,7 +173,7 @@ registries (https, cached in ~/.deckhand/cache/tryon) ─▶ materialize ─▶ 
    model recap. The switch verdict ([[dhlib/resume.py#safe]]) is computed: NO while files changed after the last note
    (dh-managed files excluded: [[dhlib/resume.py#MANAGED]]) or a failure newer than the last note has no known fix.
 16. Gates pass on the owner's words. Phased `dh gate pass` needs `--quote` ([[!NEED_QUOTE]]); a quote that reads as a
-   change request is refused ([[dhlib/state.py#classify_quote]], [[!CHANGE_REQUEST]]) and points at `dh reopen`. A go the
+   change request or a question ("ok?") is refused ([[dhlib/state.py#classify_quote]], [[!CHANGE_REQUEST]]) and points at `dh reopen`. A go the
    owner holds back ("don't ship it", "wait, do not proceed", "this is not good": [[dhlib/state.py#HOLD_RX]]) is not a go
    either: with no change words it is refused as [[!HOLD]] ([[dhlib/state.py#is_hold]]: wait and ask, never reopen); a go with a change passes only when the go is explicit ("G1 ok, but…", "approved, but…":
    [[dhlib/state.py#STRONG_RX]]) — a bare "ok but add a blog page" is a change. In doubt, the gate asks again.
@@ -438,12 +438,17 @@ F10 REVIEW `dh verify` → [[dhlib/verify.py#run_verify]]
   [[dhlib/slop.py#url_units]]) · a11y (advisory) · audit (advisory).
 - routes: every planned static route plus every internal home-page link must answer < 400, on the production build
   served on a free port 4100+ (falls back to --url or the dev server).
+- acceptance (inside the routes block, so `--skip routes` skips it; standalone `dh accept [--url U]` writes
+  acceptance.json + ACCEPTANCE.md, [[!NOT_ACCEPTED]]): [[dhlib/accept.py#run]] asks planned private pages/APIs
+  anonymously (no redirect to login/200; GET-only on live URLs) and submits planned forms in Playwright
+  (`@playwright/test` in the project; real credentials via DH_TEST_EMAIL/DH_TEST_PASSWORD; feature specs
+  `e2e/features/<id>.spec.*` run too). `acceptance-features` (advisory) lists planned features with no spec.
 - Writes verify.json and VERIFY.md. Any red blocking row → [[!VERIFY_FAILED]] → G4 can't pass.
 
 F11 DEPLOY
 - First time: runbooks [[references/ops/00-user-checklist.md]] → 10/11 (server) → 20/21 (domain) → 30 (app).
 - `dh deploy target --app UUID --url U` → `dh deploy ship` ([[dhlib/deploy.py#ship]]):
-  1. clean tree required ([[!DIRTY_TREE]]);
+  1. green verify for HEAD ([[!VERIFY_FAILED]], [[!VERIFY_STALE]]) and clean tree ([[!DIRTY_TREE]]);
   2. git push;
   3. Coolify /deploy;
   4. [[ops/scripts/coolify_api.py#wait_for_deploy]] with expect_commit=HEAD, so a stale deployment can't pass;

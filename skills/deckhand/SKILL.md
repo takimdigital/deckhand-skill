@@ -1,7 +1,7 @@
 ---
 name: deckhand
 description: "Idea → live, owned web business on a $5 VPS (or $0), or a boilerplate product to sell: define, research, plan the page/feature graph, build from a vetted MIT base or scratch with parallel sub-agents, rebrand, live-swap sections for licensed designs (try-on), verify, deploy to Coolify, operate with bots; follow proven workflows (query the best 3, step by step) and improve them from each run's autopsy; resume any project from any fresh session or AI (Claude Code, Hermes, Codex…). Use for building, launching, redesigning, deploying or maintaining a website/SaaS/booking/catalogue/lead-gen business, for component try-on/swap, for ops bots/crons, or to turn a project into a reusable base or workflow."
-version: 2.5.0
+version: 2.6.0
 license: MIT
 compatibility: "Any agent harness that can run shell commands (Claude Code, Codex, Cursor, Hermes, OpenCode, Gemini CLI …). Needs Python 3.9+ (stdlib) and Node 18+ for try-on/compose. Windows: `py` instead of `python3`."
 metadata:
@@ -95,6 +95,7 @@ or folder) · `scratch` (scaffold + compose from licensed blocks). Owner changes
    vet|add` refuse — with the reason and what would be accepted — copyleft, no/unknown licence, paywalls,
    paid packages, committed secrets, dead or non-runnable repos. Refused registries stay refused.
 5. **Evidence over assertion.** "Works", "deployed", "fixed" require the command and its output.
+   A page that answers is not a feature that works: `dh accept` (a row of `dh verify`) proves it.
    A check that cannot fail is not a check; fixes go into scripts/tests, not prose.
 6. **Deterministic first.** If a script does it (`dh …`, `tryon …`), the agent MUST NOT hand-write it.
    The model writes words (copy, research, plans) and app-specific logic — not boilerplate.
@@ -147,7 +148,7 @@ or folder) · `scratch` (scaffold + compose from licensed blocks). Owner changes
 | try-on | `node <skill>/tryon/cli.mjs setup\|serve\|try\|show\|keep\|discard\|save\|query\|doctor\|clean` (or `dh tryon …`) · inspect: `inspect\|slots\|status\|library` · adjust: `tune --file F --line N --col C --preset P` · `theme --accent X --corners Y` · `theme --undo` · AI draft: `drafts [--wait]\|draft-check\|draft-done --id D` |
 | found on Google | `dh seo audit [--url U]` · `dh seo apply` (add/improve, never overwrite) · `dh seo undo` · `dh seo ping` · `dh seo facts` (engine: `tryon seo inspect\|apply\|undo`) |
 | clean machine | `dh clean [--apply] [--older-than HOURS] [--caches]` (dry run by default) |
-| review | `dh verify [--url U]` |
+| review | `dh verify [--url U]` · `dh accept [--url U]` (locked doors + every planned form in a real browser) |
 | deploy | `dh deploy target --app UUID --url U` · `dh deploy ship` · `dh deploy smoke` · `dh deploy raw <coolify args>` · `dh handoff` |
 | operate | `dh ops suggest` · `dh ops add BOT --runner github\|cron` |
 | learning | `dh run [--fix] -- CMD` · `dh autopsy [transcript \| state.db \| --latest] [--session ID] [--apply]` · `dh autopsy --workflow [--part P]` · `dh learn match\|add\|from-failure\|preflight\|promote` |

@@ -22,7 +22,11 @@ E1 id/route unique and valid · E2 every target resolves · E3 every page reacha
 · E4 no dead end (non-terminal page with no way forward) · E5 calls/forms declare `then`+`error` /
 `success`+`error` · E6 every API is owned by a feature · E7 features ↔ pages consistent · E8 protected pages
 have a login page whose success lands somewhere · E9 anchors exist · E10 modals declared · E11 no unlabeled
-action. Warnings: W1 empty page, W3 data page without empty/loading/error, W4 feature without `done`.
+action. Warnings: W1 empty page, W3 data page without empty/loading/error.
+
+E9 = a feature without `done` (what you can observe when it works). `dh accept` reads this plan: `auth` says which
+doors must be locked, `forms[]` says what gets submitted. An API that only private pages call but must answer
+anyone (a webhook) goes in its feature's `public_api[]`.
 
 ## Procedure
 1. From brief + research: pick the pages the conversion plays require; map each play to a section/feature.

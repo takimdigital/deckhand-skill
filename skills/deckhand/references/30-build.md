@@ -85,3 +85,10 @@ said so in that message.
 
 ## Traps
 Read `dh learn preflight --phase build` output — it is printed by `dh next` and is the current list.
+
+## Build so it can be proven (`dh accept`, references/60-review.md)
+- Each `forms[].fields` entry is an input with that `name`.
+- An error state carries `data-state="<name>"` (`state:order.error` → `data-state="order.error"`) or `role="alert"`.
+- Private pages and APIs check the session on the server, before reading the request.
+- One test per feature's `done:` line: `e2e/features/<feature-id>.spec.mjs`.
+- `npm i -D @playwright/test && npx playwright install chromium`

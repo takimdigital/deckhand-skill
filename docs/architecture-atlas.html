@@ -81,7 +81,7 @@
 <body>
 
 <nav id="toc">
-  <div class="brand"><b>Deckhand — Architecture Atlas</b><span>complete system map · v2.5.0</span></div>
+  <div class="brand"><b>Deckhand — Architecture Atlas</b><span>complete system map · v2.6.0</span></div>
   <div class="grp">Big picture</div>
   <a href="#overview">1 · What Deckhand is</a>
   <a href="#layers">2 · System layers</a>
@@ -184,7 +184,7 @@ The owner only ever interacts at gates, pending asks, and the try-on browser UI.
 
   <!-- L2 -->
   <rect x="40" y="112" width="600" height="66" rx="8" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.4"/>
-  <text x="56" y="134" font-size="13" font-weight="600">② Control plane — dh.py → dhlib/*.py (40 subcommands)</text>
+  <text x="56" y="134" font-size="13" font-weight="600">② Control plane — dh.py → dhlib/*.py (41 subcommands)</text>
   <text x="56" y="154" font-size="11.5" fill="#5F6570">state · guide(next) · checks · resume · pending · profile/vault · workflow · plan · research</text>
   <text x="56" y="170" font-size="11.5" fill="#5F6570">pool · build · brand · slop · seo · verify · deploy · ops · learn/autopsy · suggest</text>
 
@@ -517,7 +517,7 @@ Marking a phase done while <b>any earlier</b> phase is neither done nor skipped 
 <!-- ============================================================ 10 -->
 <section id="commands">
 <h2><span class="no">10</span>Full command map</h2>
-<p class="sub">All 40 <code>dh</code> subcommands by intent, plus the try-on engine's own CLI. One JSON object per command; exit 0 ok / 1 check failed / 2 usage.</p>
+<p class="sub">All 41 <code>dh</code> subcommands by intent, plus the try-on engine's own CLI. One JSON object per command; exit 0 ok / 1 check failed / 2 usage.</p>
 
 <h3>State machine &amp; control</h3>
 <table>
@@ -579,6 +579,7 @@ Bad input is different: an unknown flag or a missing argument is <code>USAGE</co
 <tr><td><code>dh slop brief|check|allow|add|export|langs|lint</code></td><td>Deterministic AI-tell detector, 11 language packs, per-project allowlist</td></tr>
 <tr><td><code>dh seo audit|apply|undo|ping|facts</code></td><td>Score + launch-breakers; apply never overwrites owner words; IndexNow; owner gaps → PENDING</td></tr>
 <tr><td><code>dh tryon …</code></td><td>Passthrough to node tryon/cli.mjs (§13–18)</td></tr>
+<tr><td><code>dh accept [--url]</code></td><td>Locked doors (anonymous requests) + every planned form in a real browser + e2e/features; writes ACCEPTANCE.md; also verify’s acceptance row</td></tr>
 <tr><td><code>dh verify [--url] [--skip] [--allow] [--reason]</code></td><td>All rows (§29); red blocking → VERIFY_FAILED → blocks G4; a skipped blocking row stays red unless <code>--reason</code> says why</td></tr>
 </table>
 
@@ -1444,7 +1445,7 @@ node tryon/cli.mjs status | clean</code></pre>
 <tr><td><code>SKILL.md</code></td><td>The spec: charter, loop, state table, 13 invariants, command surface, try-on summary, delegation, comms protocol (~22 KB — what you were given when this skill loaded)</td></tr>
 <tr><td><code>references/00–80-*.md</code></td><td>One playbook per phase (define, research, plan, build, brand, seo, tryon, review, deploy, operate) + team.md, harness.md, research-card.md, cli-flags.md (every flag of every command, generated from the parser and checked by a test)</td></tr>
 <tr><td><code>references/ops/*</code></td><td>VPS bootstrap, domain/DNS/TLS, deploy-app, change pipeline, backups, object storage, email, auth, monitoring runbooks</td></tr>
-<tr><td><code>dhlib/cli.py</code></td><td>40 subcommands: parser + dispatch + observe/refresh hooks + runs.jsonl logging</td></tr>
+<tr><td><code>dhlib/cli.py</code></td><td>41 subcommands: parser + dispatch + observe/refresh hooks + runs.jsonl logging</td></tr>
 <tr><td><code>dhlib/state.py · checks.py</code></td><td>run.json transitions, gate quote classifier, per-phase exit checks</td></tr>
 <tr><td><code>dhlib/guide.py · resume.py · suggest.py · pending.py</code></td><td>dh next logic, RESUME generation/safety/check, 20 suggestion rules, two pending ledgers</td></tr>
 <tr><td><code>dhlib/profile.py</code></td><td>profile/vault/layout binding, PERSON facts, client-project rule, BINDING_BROKEN</td></tr>

@@ -240,7 +240,7 @@ def lint(root: Path, sm: dict | None = None) -> dict:
         if not f.get("pages"):
             E("E7", f"feature {fid}: lives on no page")
         if not f.get("done"):
-            W("W4", f"feature {fid}: no acceptance line (done: …)")
+            E("E9", f"feature {fid}: no acceptance line (done: what you can observe when it works)")
     # reachability from /
     home = routes.get("/")
     if not home:

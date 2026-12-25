@@ -296,6 +296,7 @@ def build_parser():
     p.add_argument("--buzz", action="store_true", help="add: a weaker word (use sparingly), not a strong tell")
     p.add_argument("--phrase", action="store_true"); p.add_argument("--fix", default="", help="add: the plainer word to use instead")
     p = sub.add_parser("swap"); p.add_argument("action", choices=["scan", "check"])
+    p = sub.add_parser("accept", help="prove it works: locked doors + every planned form in a real browser"); p.add_argument("--url", help="a running app (default: dh dev's); a live URL is only read, never written")
     p = sub.add_parser("verify"); p.add_argument("--url"); p.add_argument("--skip", default=""); p.add_argument("--allow", default=""); p.add_argument("--reason", default="", help="why rows are skipped (recorded; without it a skipped blocking row keeps the report red)")
 
     p = sub.add_parser("deploy"); p.add_argument("action", choices=["target", "ship", "smoke", "raw"]); p.add_argument("rest", nargs=argparse.REMAINDER)
@@ -375,7 +376,7 @@ def _needs_run(a) -> bool:
     else is read-only, global (profile, vault, learn, pool, clean, workflow list/query/lint…) or creates a project
     itself (init, scaffold, clone, adopt, harvest)."""
     c, act = a.cmd, getattr(a, "action", None)
-    if c in ("phase", "gate", "reopen", "note", "plan", "compose", "verify", "handoff", "rebrand", "swap", "seo", "research"):
+    if c in ("phase", "gate", "reopen", "note", "plan", "compose", "verify", "accept", "handoff", "rebrand", "swap", "seo", "research"):
         return True
     return ((c == "brief" and act == "set") or (c == "pending" and act != "list" and not a.machine) or (c == "bb" and act != "read")
             or (c == "dev" and act in ("start", "stop", "add", "remove")) or (c == "deploy" and act in ("target", "ship", "smoke"))
@@ -597,6 +598,13 @@ def dispatch(a):
         r = SW.check(root)
         if not r["ok"]:
             raise DhError("SWAP_INCOMPLETE", "a vendor SDK is still in the code", **r)
+        return r
+    if c == "accept":
+        from . import accept as ACC
+        r = ACC.run(root, a.url)
+        if not r["ok"]:
+            raise DhError("NOT_ACCEPTED", r["summary"], items=[i for i in r["items"] if i["status"] != "pass"],
+                          do=["fix each item (.deckhand/ACCEPTANCE.md), then dh accept"])
         return r
     if c == "verify":
         from . import verify as V

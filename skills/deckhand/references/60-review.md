@@ -15,6 +15,8 @@ green on every blocking row; `.deckhand/VERIFY.md`. **Gate G4:** the owner says 
 | secrets | yes | a credential-shaped value (policy: `data/secrets.json`) or a committed `.env` is in the repo — `.deckhand/` included |
 | env-ignored | yes | `.env` is not gitignored (the row appears only when it fails: no row = fine) |
 | logs-ignored | yes | deckhand's run logs and local state (`.deckhand/runs.jsonl`, `failures.jsonl`, `*.log`, `autopsy/`, `tryon/`, `RESUME.md`, `notes.jsonl`, `profile.json`, `vault.env`, `profile.md`, `layout.json`) are not gitignored — any `dh` command adds the block; commit `.gitignore` |
+| acceptance | yes | a private page or API answers anonymously, or a planned form fails or is unproven in the browser (see below; the row appears only when the plan has something to prove) |
+| acceptance-features | no | a planned feature has no `e2e/features/<id>.spec.*` |
 | swaps | yes | a vendor SDK marked for replacement is still installed/imported |
 | honesty | yes | template names, demo companies/people, lorem ipsum, fake logos, try-on leftovers (a product's fictional demo company in its seed is a warning, not a blocker) |
 | product-kit | yes (products) | `brief.deliverable=product` and the buyer's kit is incomplete: README, LICENSE, CUSTOMIZE.md, a seed script and a reset/wipe script |
@@ -31,3 +33,14 @@ green on every blocking row; `.deckhand/VERIFY.md`. **Gate G4:** the owner says 
 (`dh gate pass G4 --quote "<their words>"`; for a product, G4 means "package it").
 Security floor before G4: auth routes rate-limited or provider-protected; admin routes server-checked;
 uploads size/type-limited; CSP/headers from the framework defaults at least; no debug endpoints.
+
+## Acceptance: it works, not only answers (`dh accept`, the `acceptance` row)
+- **Locked doors.** Every non-public page, and every API only those pages call, is asked for with no session.
+- **Journeys.** Every planned form: a valid submit reaches `success`; an empty one is refused; with its API
+  answering 500, `error` shows.
+- **Features.** `e2e/features/*.spec.*` run with them. A feature with no file is a warning: check it by hand.
+- **Unproven is red** on this machine. Forms behind sign-in need a test account: `DH_TEST_EMAIL`,
+  `DH_TEST_PASSWORD`. A live `--url` is only read: no write is sent to it.
+- **Submits are real.** They go wherever the local env points: use a dev database and test keys for mail and
+  payments before running it.
+- Not covered: one signed-in user reading another's data. Write that one as a feature test.
