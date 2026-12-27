@@ -36,7 +36,7 @@ const log = (...a) => process.stderr.write(a.join(' ') + '\n');
 function copyTree(src, dst) {
   fs.mkdirSync(dst, { recursive: true });
   for (const e of fs.readdirSync(src, { withFileTypes: true })) {
-    if (SKIP_DIRS.has(e.name)) continue;
+    if (SKIP_DIRS.has(e.name) || e.name.endsWith('.before-compose')) continue;      // compose's backup is not the site
     const s = path.join(src, e.name), d = path.join(dst, e.name);
     if (e.isDirectory()) copyTree(s, d);
     else if (TEXT.test(e.name)) fs.writeFileSync(d, fs.readFileSync(s, 'utf8').replace(/\r\n/g, '\n'));   // LF in the repo, always

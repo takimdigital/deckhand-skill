@@ -206,7 +206,9 @@ function mapCall(e) {
   if (e.type !== 'CallExpression' || e.callee.type !== 'MemberExpression' || e.callee.property.name !== 'map') return null;
   const cb = e.arguments[0];
   if (!cb || !/Function/.test(cb.type)) return null;
-  return { object: e.callee.object, cb };
+  let object = e.callee.object;                                          // `([…] as string[]).map`: what Keep writes
+  while (/^TS(As|Satisfies|NonNull)Expression$/.test(object.type)) object = object.expression;
+  return { object, cb };
 }
 
 function binding(cb) {
@@ -489,6 +491,10 @@ function collect(code, root, ast, mode) {
           return;
         }
       }
+      if (mode === 'original' && arr && !ctx.env) {
+        const vals = litValue(arr);
+        if (Array.isArray(vals) && vals.length && vals.every((v) => typeof v === 'string')) { bullets.push({ vals }); return; }
+      }
       if (mode === 'candidate' && mc.object.type === 'ArrayExpression' && !ctx.inMap) {
         const vals = litValue(mc.object);
         if (Array.isArray(vals) && vals.length && vals.every((v) => typeof v === 'string')) bullets.push({ node: mc.object, count: vals.length });
@@ -617,6 +623,14 @@ function listFields(code, roots, bind) {
 }
 
 /** Repeated sibling elements that each hold >= 2 content units (tier cards, feature cards, FAQ rows). */
+/** A section's header is not a card: the sibling whose heading outranks every other's (an h2 beside h3 cards). */
+function withoutHeader(members, units) {
+  const top = members.map((m) => Math.min(7, ...units.filter((u) => u.level && u.el.start >= m.start && u.el.end <= m.end).map((u) => u.level)));
+  const best = Math.min(...top);
+  return best < 7 && top.filter((l) => l === best).length === 1 && top.some((l) => l > best && l < 7)
+    ? members.filter((_, i) => top[i] !== best) : members;
+}
+
 function siblingGroups(root, units) {
   const groups = [];
   walk(root, (n) => {
@@ -629,7 +643,8 @@ function siblingGroups(root, units) {
       if (!byTag.has(t)) byTag.set(t, []);
       byTag.get(t).push(k);
     }
-    for (const members of byTag.values()) {
+    for (const same of byTag.values()) {
+      const members = withoutHeader(same, units);
       if (members.length < 2) continue;
       const per = members.map((m) => units.filter((u) => u.el.start >= m.start && u.el.end <= m.end));
       if (per.filter((p) => p.length >= 2).length >= 2) {
@@ -843,6 +858,7 @@ export function extractUnits(code, el, ast = null) {
     }),
     inputs: c.inputs.map((i) => ({ placeholder: attrValueSrc(code, i.ph), form: forms.findIndex((f) => i.el.start >= f.start && i.el.end <= f.end) })),
     lists,
+    bullets: c.bullets.map((b) => b.vals),       // lists outside any card
     dynamicLists: c.dynamicLists,
   };
 }
@@ -898,6 +914,43 @@ export function defaultPropsOf(file, code, exp) {
   try { ast = parse(file, code); } catch { return []; }
   const fn = exp ? findComponentFn(ast, exp) : null;
   return fn ? defaultPropSlots(fn) : [];
+}
+
+/**
+ * The props a design's component cannot do without (`videoSrc: string`, `children: ReactNode`). A section is placed
+ * with its words only, so one of these would render empty and fail `tsc`. Reads the types declared in the file.
+ */
+export function requiredProps(file, code, exp) {
+  if (!/\.tsx?$/.test(file)) return [];
+  let ast;
+  try { ast = parse(file, code); } catch { return []; }
+  const fn = exp ? findComponentFn(ast, exp) : null;
+  let p0 = fn && fn.params[0];
+  if (p0 && p0.type === 'AssignmentPattern') return [];                 // `(props = {…})`: callable with nothing
+  const types = {};
+  for (const st of ast.program.body) {
+    const d = st.type === 'ExportNamedDeclaration' ? st.declaration : st;
+    if (d && (d.type === 'TSInterfaceDeclaration' || d.type === 'TSTypeAliasDeclaration')) types[d.id.name] = d;
+  }
+  const out = new Set(), seen = new Set();
+  const members = (list) => { for (const m of list) if (m.type === 'TSPropertySignature' && !m.optional && m.key.name) out.add(m.key.name); };
+  const read = (n) => {
+    if (!n) return;
+    if (n.type === 'TSTypeLiteral') members(n.members);
+    else if (n.type === 'TSIntersectionType') n.types.forEach(read);
+    else if (n.type === 'TSTypeReference' && n.typeName.name) {
+      const name = n.typeName.name, args = (n.typeParameters || n.typeArguments || {}).params || [];
+      if (name === 'Readonly') return read(args[0]);
+      const d = types[name];
+      if (!d || seen.has(name)) return;                                 // imported or built in: not ours to judge
+      seen.add(name);
+      if (d.type === 'TSTypeAliasDeclaration') return read(d.typeAnnotation);
+      members(d.body.body);
+      for (const e of d.extends || []) read({ type: 'TSTypeReference', typeName: e.expression || e.id, typeParameters: e.typeParameters });
+    }
+  };
+  read(p0 && p0.typeAnnotation && p0.typeAnnotation.typeAnnotation);
+  return [...out];
 }
 
 /**
@@ -1008,6 +1061,11 @@ export function parameterize(file, code, exp, opts = {}) {
         if (n.type !== 'JSXElement') return true;
         const nm = jsxName(n.openingElement.name);
         if (/^[A-Z]/.test(nm) && CHROME.test(nm) && !uiParts.has(nm.split('.')[0])) { cut.push({ start: n.start, end: n.end }); removed.push(nm); return false; }
+        // the same bar written inline: a <header>/<nav> pinned over the page (with the design's demo logo in it)
+        const cls = attr(n, 'className');
+        if (opts.stripChrome && (nm === 'header' || nm === 'nav') && cls && /\b(fixed|sticky)\b/.test(code.slice(cls.start, cls.end))) {
+          cut.push({ start: n.start, end: n.end }); removed.push(`<${nm}>`); return false;
+        }
         if (nm === 'main') {
           edits.push({ start: n.openingElement.name.start, end: n.openingElement.name.end, text: 'div' });
           if (n.closingElement) edits.push({ start: n.closingElement.name.start, end: n.closingElement.name.end, text: 'div' });
@@ -1473,6 +1531,13 @@ export function bind(orig, cand, opts = {}) {
   }
   // a design's own bullet list outside any card ("UI/UX, Modern Design…") is not the owner's: emptied
   for (const x of flatSlots.filter((y) => y.role === 'bullets' && !y.group)) { props.push([x.key, '[]']); hidden.push(`demo list (${x.demo})`); }
+  // the owner's own lists take the design's emptied feature lists, in order; what has no room is reported
+  const free = props.filter(([k, v]) => v === '[]' && /^bullets\d/.test(k));
+  (orig.bullets || []).forEach((list, i) => {
+    const slot = free[i];
+    if (slot) slot[1] = JSON.stringify(list);
+    for (const text of list) (slot ? carried : dropped).push({ role: 'item', text });
+  });
   if ((cand.logoRows || []).length) hidden.push(`${cand.logoRows.length} row(s) of demo brand logos`);
   if ((cand.forms || []).length) hidden.push(`${cand.forms.length} design form(s) — not wired to anything`);
 
@@ -1616,7 +1681,7 @@ export function contentProp(prop, props) {
 
 /** How much content the original holds (the fit denominator). */
 export function contentCount(orig) {
-  return orig.units.length + orig.images.length + orig.lists.reduce((n, l) => n + l.items.reduce((m, it) => m + it.bullets.length + it.images.filter((i) => i.src).length, 0), 0);
+  return orig.units.length + orig.images.length + (orig.bullets || []).reduce((n, b) => n + b.length, 0) + orig.lists.reduce((n, l) => n + l.items.reduce((m, it) => m + it.bullets.length + it.images.filter((i) => i.src).length, 0), 0);
 }
 
 export function shapeOf(u) {

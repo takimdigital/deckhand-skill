@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.6.1] — 2026-12-27 — try-on: found by using it
+
+Driven on the playground in a real browser.
+
+- **`compose` no longer places a section that needs props.** The default page had an empty hero and features and failed `tsc`. The try-on engine refuses these designs too (`NEEDS_PROPS`).
+- **Keep never writes over a folder that exists.** It could delete the swapped section's own helper files. The new copy gets `-2`, `-3`…
+- **The design already on the page is not offered again** (unless asked for with `--only`).
+- **A section header beside one card stays a header.** It was read as a list item, so the headline could be lost.
+- **Lists written inline by compose or Keep are read back** and carried across the next swap.
+- **A pinned `<header>`/`<nav>` inside a design is removed**, like an imported one.
+- **The picker speaks plainly** ("Pricing section", not `div`), guesses the section from its file name, and says why the button is greyed out.
+- Playground snapshot recomposed.
+
 ## [2.6.0] — 2026-12-24 — proven to work, not only to answer
 
 - **`dh accept`.** Private pages and APIs are asked for anonymously; every planned form is submitted in a real browser (success, empty, server failure); `e2e/features/*.spec.*` run with them. Needs `@playwright/test` in the project.

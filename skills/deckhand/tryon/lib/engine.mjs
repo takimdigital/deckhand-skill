@@ -19,7 +19,7 @@ import { createRequire } from 'node:module';
 import { detectProject, specFor } from './project.mjs';
 import { loadCatalog, rank, SKILL_DIR } from './catalog.mjs';
 import { fetchBundle, writeBundle, pascal, slugOf, entryExport } from './materialize.mjs';
-import { extractUnits, parameterize, bind, contentProp, shapeOf, contentCount, ownerLogos, defaultPropsOf } from './transplant.mjs';
+import { extractUnits, parameterize, bind, contentProp, shapeOf, contentCount, ownerLogos, defaultPropsOf, requiredProps } from './transplant.mjs';
 import { itemCss, tokenLayer } from './theme.mjs';
 import { kindOf } from './slots.mjs';
 import { siteLinks, fillLinks, linkTexts, FORM_SLOTS } from './sitelinks.mjs';
@@ -275,7 +275,7 @@ function removeCss(prof, tag) {
 export const MAX_VARIANTS = 30;
 /** Skips that say something about the design itself (never offered again in this session); a download that failed
  *  or a design held back for its npm packages may be offered by the next batch. */
-const FINAL_SKIPS = new Set(['POOR_FIT', 'UNRESOLVED_IMPORT', 'NO_EXPORT', 'PARAMETERIZE_FAILED', 'BROKEN_IMPORT']);
+const FINAL_SKIPS = new Set(['POOR_FIT', 'UNRESOLVED_IMPORT', 'NO_EXPORT', 'PARAMETERIZE_FAILED', 'BROKEN_IMPORT', 'NEEDS_PROPS']);
 
 /** The pool for one element: every licensed candidate for its slot here, and how many are still untried. */
 export function poolOf(catalog, { slot, prof, registry = null }, tried = []) {
@@ -351,7 +351,11 @@ export async function open(rootIn, opts) {
   const held = [];
   const ctx = { root, code, el, orig, origCount, kind, slot, stripChrome, links, hasPublic, taken, sessionId: id, log,
     noFitGate: opts.noFitGate, checkImports: opts.checkImports };
+  // the design already on the page is not an alternative to it (asking for it by id still stages it)
+  const here = path.basename(path.dirname(rel));
+  const isHere = (c) => kind === 'block' && !only.length && (here === slugOf(c) || (here.startsWith(slugOf(c) + '-') && /^\d+$/.test(here.slice(slugOf(c).length + 1))));
   for (const cand of ranked.items) {
+    if (isHere(cand)) continue;
     if (variants.length >= count || variants.length + held.length >= count * 3) break;
     if (skipped.length > count * 3) break;
     if (busy.has(slugOf(cand))) continue;
@@ -491,6 +495,8 @@ export async function stageCandidate(ctx, cand) {
   } else if (kind === 'block' || (origCount > 0 && !wrapsContent(rendersChildren(stage.entry, entryCode, stage.export), el))) {
     // a section — or a "card"/"button" that never shows what is put inside it (a demo tweet, a flip card with its
     // own title): the owner's words go into its props like a section's, or it is not offered
+    const needs = requiredProps(stage.entry, entryCode, stage.export);
+    if (needs.length) return skip('NEEDS_PROPS', `it needs ${needs.join(', ')}, which a swap cannot supply`, stage.relDir);
     const logoLocals = logoLocalsFor(stage, entryCode);
     let p;
     try { p = parameterize(stage.entry, entryCode, stage.export, { stripChrome, logoLocals, logoSwap: ownerLogos(orig).length >= 2, forms: (orig.forms || []).some((f) => f.src) ? 'swap' : FORM_SLOTS.has(slot) || orig.inputs.length ? 'keep' : 'hide' }); } catch (e) {
@@ -1537,10 +1543,12 @@ export function keep(rootIn, id, idx) {
   const chosen = variantChildren(w).find((c) => Number(attr(c, 'data-dh-variant').value.value) === i);
   let inner = innerSrc(code, chosen);
   // graduate the folder
-  const final = path.posix.join(prof.componentsDir, s.kind === 'block' ? 'sections' : 'ui-kit', v.slug);
+  // never onto a folder that exists: it may be the section being swapped, or one another page uses or the owner edited
+  const base = path.posix.join(prof.componentsDir, s.kind === 'block' ? 'sections' : 'ui-kit', v.slug);
+  let final = base;
+  for (let n = 2; fs.existsSync(path.join(root, final)); n++) final = `${base}-${n}`;
   const shared = referencedByOtherOpen(root, v.dir, id);
   fs.mkdirSync(path.dirname(path.join(root, final)), { recursive: true });
-  fs.rmSync(path.join(root, final), { recursive: true, force: true });
   if (shared) fs.cpSync(path.join(root, v.dir), path.join(root, final), { recursive: true });
   else fs.renameSync(path.join(root, v.dir), path.join(root, final));
   const entryFinal = path.posix.join(final, path.posix.basename(v.entry));

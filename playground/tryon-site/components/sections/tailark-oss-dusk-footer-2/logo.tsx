@@ -1,10 +1,10 @@
-/* Mist · footer 1 — tailark-oss/mist-footer-1 (MIT) · source: https://github.com/tailark/blocks/blob/main/registry/bases/radix/mist/blocks/footer/one.tsx · registry/bases/radix/mist/ui/logo.tsx · staged by deckhand try-on */
+/* Dusk · footer 2 — tailark-oss/dusk-footer-2 (MIT) · source: https://github.com/tailark/blocks/blob/main/registry/bases/radix/dusk/blocks/footer/two.tsx · registry/bases/radix/dusk/ui/logo.tsx · staged by deckhand try-on */
 import { cn } from '@/lib/utils'
 
-export const Logo = ({ className, uniColor = true }: { className?: string; uniColor?: boolean }) => {
+export const Logo = ({ className, uniColor }: { className?: string; uniColor?: boolean }) => {
     return (
         <svg
-            className={cn('text-foreground h-5 w-full', className)}
+            className={cn('text-foreground h-6 w-full', className)}
             viewBox="0 0 797 220"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
@@ -42,7 +42,7 @@ export const Logo = ({ className, uniColor = true }: { className?: string; uniCo
 export const LogoIcon = ({ className, uniColor }: { className?: string; uniColor?: boolean }) => {
     return (
         <svg
-            className={cn('size-5', className)}
+            className={cn('size-6', className)}
             viewBox="0 0 180 220"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
