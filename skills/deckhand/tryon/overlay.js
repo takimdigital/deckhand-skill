@@ -216,6 +216,33 @@
     if (q(n, 'h3,h4') === 1 && txt.length < 500 && /(border|rounded|shadow|card)/.test(cls)) return 'card';
     return null;
   }
+  // a section's file usually says what it is ("…-pricing-1", "faqs", "call-to-action"), even when its DOM does not
+  var BY_NAME = [['footer', 'footer'], ['navbar', 'navbar|header'], ['pricing', 'pricing|tarifs'], ['faq', 'faqs?'], ['cta', 'cta|call-to-action'],
+    ['testimonials', 'testimonials?|reviews'], ['features', 'features?|bento'], ['logo-cloud', 'logo-cloud|logos'], ['stats', 'stats'], ['team', 'team'],
+    ['contact', 'contact'], ['login', 'login|sign-?in'], ['signup', 'sign-?up|register'], ['hero', 'hero']];
+  function fileOf(stamp) { return String(stamp).replace(/:\d+:\d+$/, ''); }
+  function slotFor(cr, i) {
+    var c = cr[i];
+    if (!c) return null;
+    var dom = guessSlot(c.el);
+    // only the outermost element of a component file is the section itself
+    if (dom === 'navbar' || dom === 'footer' || dom === 'button' || !c.el || /^(MAIN|BODY)$/.test(c.el.tagName)) return dom;
+    var file = fileOf(c.stamp);
+    if (/(^|\/)(app|pages|ui)\//.test(file) || (cr[i + 1] && fileOf(cr[i + 1].stamp) === file)) return dom;
+    var name = file.split('/').pop().replace(/\.\w+$/, '').toLowerCase();
+    for (var k = 0; k < BY_NAME.length; k++) if (new RegExp('(^|[-_])(' + BY_NAME[k][1] + ')($|[-_0-9])').test(name)) return BY_NAME[k][0];
+    return dom;
+  }
+  /** What a person would call it: "Pricing section", "Heading “Our menu”" — never "div". */
+  function nameOf(c, slot) {
+    var t = c.el ? c.el.tagName.toLowerCase() : '';
+    if (t === 'main' || t === 'body') return 'The whole page';
+    var cap = slot ? slot.charAt(0).toUpperCase() + slot.slice(1).replace(/-/g, ' ') : '';
+    if (slot && BLOCKS.indexOf(slot) >= 0) return cap + ' section';
+    var kind = slot ? cap : /^h[1-6]$/.test(t) ? 'Heading' : ({ p: 'Text', a: 'Link', button: 'Button', img: 'Image', ul: 'List', ol: 'List', li: 'List item', form: 'Form', input: 'Field', span: 'Text' })[t] || 'Box';
+    var words = ((c.el && (c.el.innerText || c.el.getAttribute('alt'))) || '').replace(/\s+/g, ' ').trim();
+    return kind + (words ? ' “' + (words.length > 34 ? words.slice(0, 33) + '…' : words) + '”' : '');
+  }
   function defaultCrumb(cr, clicked) {
     var ctl = clicked.closest && clicked.closest('button,a,input,textarea,[role=button]');
     if (ctl) {
@@ -224,7 +251,7 @@
       for (var i2 = 0; i2 < cr.length; i2++) if (cr[i2].el && cr[i2].el.contains(ctl) && guessSlot(cr[i2].el) === 'button') return i2;
       for (var i3 = 0; i3 < cr.length; i3++) if (cr[i3].el && ctl.contains(cr[i3].el)) return i3;
     }
-    for (var k = 0; k < cr.length; k++) if (BLOCKS.indexOf(guessSlot(cr[k].el)) >= 0) return k;
+    for (var k = 0; k < cr.length; k++) if (BLOCKS.indexOf(slotFor(cr, k)) >= 0) return k;
     return 0;
   }
 
@@ -254,12 +281,12 @@
     if (!picking || ours(e)) return;
     var t = stampOf(e.target);
     if (!t) return;
-    var cr = crumbsFor(e.target), d = cr[defaultCrumb(cr, e.target)] || { el: t, stamp: t.getAttribute('data-dh') };
+    var cr = crumbsFor(e.target), at = defaultCrumb(cr, e.target), d = cr[at] || { el: t, stamp: t.getAttribute('data-dh') };
     var target = d.el || t;
     if (!outline) { outline = el('div', 'outline'); tag = el('div', 'tag'); root.appendChild(outline); root.appendChild(tag); }
     var r = target.getBoundingClientRect();
     place(outline, r);
-    tag.textContent = (guessSlot(target) || target.tagName.toLowerCase()) + ' · ' + String(d.stamp).replace(/:\d+$/, '');
+    tag.textContent = nameOf({ el: target }, cr[at] ? slotFor(cr, at) : guessSlot(target));
     tag.style.left = Math.max(4, r.left) + 'px';
     tag.style.top = Math.max(4, r.top - 26) + 'px';
   }
@@ -307,25 +334,28 @@
       go.disabled = !slotSel.value;
       go.textContent = slotSel.value && !slots[slotSel.value] ? 'Ask AI to draft one' : 'Show variants';
       go.className = slotSel.value && !slots[slotSel.value] ? 'ai' : 'primary';
+      why.style.display = slotSel.value ? 'none' : '';
     }
+    var why = el('div', 'small muted', 'Pick what this is in the list below to see variants.');
     var go = el('button', 'primary', 'Show variants');
     cr.forEach(function (c, i) {
+      var g = slotFor(cr, i);
+      // a wrapper that holds exactly what the next one holds is the same thing to a person
+      if (i !== sel && !g && c.el && cr[i + 1] && cr[i + 1].el && c.el.tagName === 'DIV' && c.el.innerText === cr[i + 1].el.innerText) return;
       var row = el('div', 'crumb' + (i === sel ? ' sel' : ''));
-      var g = guessSlot(c.el);
+      row.title = String(c.stamp);                     // the file and line, for whoever wants them
       row.appendChild(el('div', null, '●'));
-      var t = el('div');
-      t.appendChild(el('div', null, (g ? g : c.label) + (g ? ' — ' + c.label : '')));
-      t.appendChild(el('code', null, String(c.stamp)));
-      row.appendChild(t);
+      row.appendChild(el('div', null, nameOf(c, g)));
       row.addEventListener('click', function () {
         sel = i;
-        [].forEach.call(list.children, function (x, k) { x.className = 'crumb' + (k === i ? ' sel' : ''); });
-        fillSlots(guessSlot(c.el));
+        [].forEach.call(list.children, function (x) { x.className = 'crumb' + (x === row ? ' sel' : ''); });
+        fillSlots(slotFor(cr, i));
         flash(c.el);
       });
       list.appendChild(row);
     });
     panel.appendChild(list);
+    panel.appendChild(why);
     var r1 = el('div', 'row');
     r1.appendChild(slotSel);
     var cnt = el('select');
@@ -336,6 +366,7 @@
     var r2 = el('div', 'row');
     var cancel = el('button', null, 'Cancel');
     r2.appendChild(go); r2.appendChild(cancel);
+    r2.style.cssText = 'position:sticky;bottom:-4px;background:#fff;padding:4px 0';   // never below the fold
     panel.appendChild(r2);
     var msg = el('div', 'small muted');
     msg.style.marginTop = '10px';
@@ -343,7 +374,7 @@
     panel.appendChild(msg);
     var tuneBox = tuneUI(function () {
       var m = /^(.*):(\d+):(\d+)$/.exec(cr[sel].stamp);
-      return m ? { file: m[1], line: +m[2], col: +m[3], slot: slotSel.value || guessSlot(cr[sel].el) || 'content', hint: hintOf(cr[sel]) } : null;
+      return m ? { file: m[1], line: +m[2], col: +m[3], slot: slotSel.value || slotFor(cr, sel) || 'content', hint: hintOf(cr[sel]) } : null;
     });
     tuneBox.el.style.display = 'none';
     panel.appendChild(tuneBox.el);
@@ -351,13 +382,14 @@
       var tune = t === 'tune';
       tSwap.className = tune ? '' : 'on'; tTune.className = tune ? 'on' : '';
       title.textContent = tune ? 'Tune it — your design, adjusted' : 'What do you want to swap?';
-      [r1, r2, msg].forEach(function (x) { x.style.display = tune ? 'none' : ''; });
+      [r1, r2, msg, why].forEach(function (x) { x.style.display = tune ? 'none' : ''; });
       tuneBox.el.style.display = tune ? '' : 'none';
+      if (!tune && slotSel.value) why.style.display = 'none';
     }
     tSwap.onclick = function () { tuneBox.reset(); tab('swap'); };
     tTune.onclick = function () { tab('tune'); };
     root.appendChild(panel);
-    fillSlots(guessSlot(cr[sel].el));
+    fillSlots(slotFor(cr, sel));
     slotSel.addEventListener('change', syncGo);
     list.addEventListener('click', function () { tuneBox.reset(); }, true);
     cancel.addEventListener('click', closePanel);
@@ -1112,5 +1144,5 @@
     try { waiting = sessionStorage.getItem(SS + '-draft'); } catch (e) { /* ignore */ }
     (r.drafts || []).forEach(function (d) { if (d.id === waiting) waitDraft(d); });
   });
-  window.__dhTryon = { api: api, crumbsFor: crumbsFor, guessSlot: guessSlot, probe: probe, autoCheck: autoCheck, setCompare: function (p) { cmpPos = p; clip(); } };
+  window.__dhTryon = { api: api, crumbsFor: crumbsFor, guessSlot: guessSlot, slotFor: slotFor, nameOf: nameOf, probe: probe, autoCheck: autoCheck, setCompare: function (p) { cmpPos = p; clip(); } };
 })();

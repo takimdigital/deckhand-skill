@@ -20,7 +20,7 @@ import path from 'node:path';
 import { detectProject, specFor } from './lib/project.mjs';
 import { loadCatalog, rank, kitOf } from './lib/catalog.mjs';
 import { fetchBundle, writeBundle, pascal, slugOf } from './lib/materialize.mjs';
-import { parameterize, bind, contentProp } from './lib/transplant.mjs';
+import { parameterize, bind, contentProp, requiredProps } from './lib/transplant.mjs';
 import { ensureTokens, bake, PLACEHOLDER, logoLocalsFor, install, brandName, ensurePlaceholder, demoTexts, recordDemoCopy } from './lib/engine.mjs';
 import { contentCount } from './lib/transplant.mjs';
 import { siteLinks, fillLinks, linkTexts, FORM_SLOTS } from './lib/sitelinks.mjs';
@@ -138,6 +138,7 @@ async function main() {
         if (stage.problems.length || !stage.export) { fs.rmSync(path.join(root, stage.relDir), { recursive: true, force: true }); continue; }
         const entryAbs = path.join(root, stage.entry);
         const entryCode = fs.readFileSync(entryAbs, 'utf8');
+        if (requiredProps(stage.entry, entryCode, stage.export).length) { fs.rmSync(path.join(root, stage.relDir), { recursive: true, force: true }); continue; }
         const p = parameterize(stage.entry, entryCode, stage.export, { stripChrome: slot !== 'navbar', logoLocals: logoLocalsFor(stage, entryCode, slot),
           forms: FORM_SLOTS.has(slot) || (copy[slot] && copy[slot].form) ? 'keep' : 'hide' });
         const fl = fillLinks(stage.entry, p.code, links, slot);     // footer/navbar: the plan's routes
